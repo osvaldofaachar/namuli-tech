@@ -46,7 +46,7 @@ Em alternativa, liga o projecto a um repositório privado com estes ficheiros. O
 ## Operação
 
 - Começas com nove produtos ilustrativos para cotação. Em Produtos, abre Editar ou Novo produto. Exemplo de preço em meticais: 1299,50. Indica a quantidade disponível em unidades. Zero mostra Esgotado. Podes enviar imagens directamente ou usar um endereço HTTPS. Sem imagem usa o símbolo da marca. As imagens de origem estão em /assets/1.webp até /assets/9.webp.
-- Deixa o preço vazio para receber pedidos de cotação por WhatsApp. Se algum artigo do carrinho estiver sob consulta, a cotação abrange o conjunto. Essas conversas não entram automaticamente nas encomendas.
+- Deixa o preço vazio para receber pedidos de cotação por WhatsApp. Os artigos sob consulta são separados da encomenda e permanecem no carrinho após o envio dos produtos com preço. Essas conversas não entram automaticamente nas encomendas.
 - Para artigos com preço e stock, o cliente envia uma encomenda pelo site e recebe uma referência. O pagamento e a entrega são combinados fora do site. Não há cobrança, facturação, envio de SMS ou correio automático.
 - Usa Actualizar para consultar novos pedidos. Pendente não reserva stock. Confirma depois de falar com o cliente. A confirmação desconta as quantidades de uma só vez. Cancelar um pedido confirmado repõe as unidades. Entregue e Cancelada são estados finais. Os preços ficam registados no momento da encomenda. Resolve os pedidos em aberto antes de remover um produto.
 - Os produtos ficam guardados no servidor depois da primeira alteração. O ficheiro lib/seed.mjs fornece apenas a lista inicial. A gestão usa um único administrador. O painel mostra dados pessoais. Restringe o acesso e define uma rotina de retenção e cópias de segurança antes de receber pedidos reais.
@@ -58,3 +58,10 @@ Em alternativa, liga o projecto a um repositório privado com estes ficheiros. O
 - https://docs.netlify.com/build/functions/environment-variables/
 - https://docs.netlify.com/build/data-and-storage/netlify-blobs/
 - https://docs.netlify.com/api-and-cli-guides/cli-guides/get-started-with-cli/
+
+## Loja 2.0
+
+- Em Produtos → Editar, abre Ficha técnica e garantia. Só os campos preenchidos aparecem na página individual. As marcas geram filtros automaticamente. Os endereços de produto usam /?produto=ID.
+- Usa o preço actual como valor de venda. Um preço anterior superior activa a promoção. Limpa esse campo para terminar a promoção. O destaque dá prioridade na ordenação inicial. O banner mostra uma promoção disponível ou um destaque.
+- Em Dados da loja podes publicar uma campanha, horário, morada, zona de atendimento, ligação directa do Facebook e avaliações reais autorizadas. Não publiques contactos pessoais de clientes.
+- Os visitantes podem guardar favoritos, comparar até três artigos e ampliar imagens. Favoritos e comparações ficam no navegador. Os produtos e fotografias existentes continuam no mesmo armazenamento Netlify Blobs. Não é necessário importar ou reiniciar os dados.
