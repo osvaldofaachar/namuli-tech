@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-MZ">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Namuli Tech | Informática e desenvolvimento web em Quelimane</title>
+<meta name="description" content="Reparação de computadores, software, sites, aplicações e loja de informática em Quelimane, Moçambique. Pede uma cotação à Namuli Tech.">
+<meta name="theme-color" content="#081935">
+<link rel="icon" href="assets/icon.svg"><link rel="stylesheet" href="style.css">
+<script defer src="common.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a href="#inicio" aria-label="Namuli Tech, início"><img class="logo" src="assets/logo.svg" alt="Namuli Tech"></a>
+<nav id="menu"><a href="#inicio" class="active">Início</a><a href="#servicos">Serviços</a><a href="#loja">Loja</a><a href="#sobre">Sobre nós</a><a href="#contactos">Contactos</a></nav>
+<div class="actions"><button class="basket" aria-label="Abrir carrinho" onclick="cartView()"><i data-i="bag"></i><b id="count">0</b></button>
+<a aria-label="WhatsApp" class="btn whats" href="https://wa.me/258872263320" target="_blank" rel="noopener"><i data-i="wa"></i>WhatsApp</a>
+<button id="menuBtn" aria-label="Menu" aria-controls="menu" aria-expanded="false"><i data-i="menu"></i></button></div>
+</div></header>
+<main>
+<section id="inicio"><div class="wrap hero">
+<div class="intro"><div class="tag">Quelimane, Moçambique</div>
+<h1>Tecnologia<br><span>à tua altura<span class="sun">.</span></span></h1>
+<p>Assistência técnica, desenvolvimento de sites e sistemas, e equipamentos informáticos para ti e para o teu negócio.</p>
+<div class="links"><a class="btn" href="#servicos">Ver serviços <i data-i="arrow"></i></a><a class="btn outline" href="#loja"><i data-i="bag"></i> Visitar loja</a></div></div>
+<img class="heroimg" src="assets/hero.webp" fetchpriority="high" alt="Portátil com uma paisagem de montanhas ao pôr do sol no ecrã">
+</div></section>
+<section class="wrap block" id="servicos"><div class="tag">Serviços</div><h2>Como podemos ajudar?</h2><div class="grid" id="services"></div></section>
+<section id="loja"><div class="wrap block"><div class="tag">Loja</div><div class="row"><h2>Produtos informáticos</h2><label class="search"><i data-i="search"></i><input type="search" id="search" placeholder="Pesquisar produtos" aria-label="Pesquisar produtos"></label></div>
+<p>Encomenda os produtos com preço em meticais ou pede uma cotação pelo WhatsApp. A disponibilidade é confirmada pela nossa equipa.</p>
+<div id="filters"></div><div id="products" class="grid" aria-live="polite"></div>
+<small>Imagens ilustrativas. O pagamento é combinado após confirmação.</small></div></section>
+<section id="sobre"><div class="wrap block"><div class="tag">Sobre nós</div><h2>Raízes na Zambézia.</h2>
+<p>O nosso nome vem do Monte Namuli. Em Quelimane, ajudamos pessoas e empresas a escolher equipamentos, resolver problemas de informática e desenvolver ferramentas digitais para o dia a dia.</p>
+<p>Conta-nos o que precisas. Explicamos as opções e combinamos o trabalho contigo antes de começar.</p>
+<a class="btn" href="#contactos">Falar connosco <i data-i="arrow"></i></a></div></section>
+<section id="contactos" class="wrap block"><div class="tag">Contactos</div><h2>Vamos conversar?</h2>
+<div class="grid"><a class="card" href="https://wa.me/258872263320"><i data-i="wa"></i><h3>WhatsApp</h3>+258 87 226 3320</a>
+<a class="card" href="mailto:namulitechlda@gmail.com"><i data-i="mail"></i><h3>Email</h3>namulitechlda@gmail.com</a>
+<div class="card"><i data-i="globe"></i><h3>Redes sociais</h3><a href="https://instagram.com/namuli_tech">Instagram · @namuli_tech</a><br><a href="https://www.facebook.com/search/pages/?q=Namuli%20Tech">Facebook · Procurar Namuli Tech</a></div></div></section>
+</main>
+<footer><div class="wrap row"><a href="#inicio"><img class="logo" src="assets/logo.svg" alt="Namuli Tech"></a><small>© Namuli Tech · Quelimane, Moçambique</small><a href="/admin/">Área administrativa</a><button onclick="privacy()">Privacidade</button></div></footer>
+<dialog aria-labelledby="title"><button class="close" aria-label="Fechar" onclick="this.parentNode.close()">×</button><div id="panel"></div></dialog>
+<div id="toast" role="status"></div>
+</body></html>
