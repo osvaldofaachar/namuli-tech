@@ -25,7 +25,7 @@ function switchTo(t){tab=t;query='';filter='';draw()}
 function draw(){
  const prod=tab==='products',ps=data.products,os=data.orders
  const metrics=[['Produtos',ps.length],['Unidades em stock',ps.reduce((a,p)=>a+(p.stock??0),0)],['Stock baixo (0–3)',ps.filter(p=>p.stock!==null&&p.stock<=3).length],['Pedidos pendentes',os.filter(o=>o.estado==='Pendente').length]]
- $('#main').innerHTML=`<div class="row"><div><div class="tag">Administração</div><h1>Gestão da loja</h1></div><button class="add" onclick="refresh()">↻ Actualizar</button></div>
+ $('#main').innerHTML=`<div class="row"><div><div class="tag">Administração</div><h1>Gestão da loja</h1></div><button class="add" onclick="settingsForm()">Dados da loja</button><button class="add" onclick="refresh()">↻ Actualizar</button></div>
  <div class="metrics">${metrics.map(([n,v])=>`<div>${n}<strong>${v}</strong></div>`).join('')}</div>
  <div class="row tabs"><div><button aria-pressed="${prod}" onclick="switchTo('products')">Produtos</button><button aria-pressed="${!prod}" onclick="switchTo('orders')">Encomendas</button></div>${prod?'<button class="btn" onclick="edit()">+ Novo produto</button>':''}</div>
  <div class="row tools"><input class="field" aria-label="Pesquisar" type="search" value="${esc(query)}" placeholder="${prod?'Nome ou categoria':'Referência, cliente ou telefone'}" oninput="query=this.value;list()">
@@ -39,7 +39,7 @@ function list(){
   const matches=(prod?p.nome+' '+p.grupo:p.ref+' '+p.nome+' '+p.telefone).toLowerCase().includes(query.toLowerCase())
   return matches&&(!filter||(!prod?p.estado===filter:filter==='Stock baixo'?p.stock!==null&&p.stock<=3:filter==='Esgotado'?p.stock===0:p.preco===null))
  })
- $('#list').innerHTML=items.map(p=>prod?`<div class="unit"><img alt="" src="${esc(p.imagem)}"><div><strong>${esc(p.nome)}</strong><small>${esc(p.grupo)}</small></div><b>${money(p.preco)}</b><span class="${p.stock!==null&&p.stock<=3?'low':''}">${p.stock===null?'Por confirmar':p.stock+' un.'}</span><button class="add" onclick="edit(${p.id})">Editar</button></div>`:
+ $('#list').innerHTML=items.map(p=>prod?`<div class="unit"><img alt="" src="${esc(p.imagem)}"><div><strong>${esc(p.nome)}</strong><small>${esc(p.grupo)}${p.destaque?" · Destaque":""}${p.anterior?" · Promoção":""}</small></div><b>${money(p.preco)}</b><span class="${p.stock!==null&&p.stock<=3?'low':''}">${p.stock===null?'Por confirmar':p.stock+' un.'}</span><button class="add" onclick="edit(${p.id})">Editar</button></div>`:
  `<div class="unit order"><div><strong>${p.ref} · ${esc(p.nome)}</strong><small>${new Date(p.data).toLocaleString('pt-PT',{timeZone:'Africa/Maputo'})}</small></div><b>${money(p.total)}</b><span class="${p.estado==='Pendente'?'low':''}">${p.estado}</span><button class="add" onclick="order('${p.ref}')">Abrir</button></div>`).join('')||'<p class="empty">Sem resultados para mostrar.</p>'
 }
 function show(title,content){
@@ -78,6 +78,11 @@ function edit(id){
  <div class="split"><label>Preço (MT)<input name="preco" placeholder="Sob consulta" inputmode="decimal" value="${p.preco==null?'':(p.preco/100).toFixed(2).replace('.',',')}"></label>
  <label>Stock disponível<input name="stock" placeholder="A confirmar" type="number" min="0" max="999999" step="1" value="${p.stock??''}"></label></div>
  <small>Deixa o preço vazio para cotação. Com preço, indica o stock. Zero indica esgotado.</small>
+ <label>Preço anterior (MT) · opcional<input name="anterior" inputmode="decimal" value="${p.anterior==null?'':(p.anterior/100).toFixed(2).replace('.',',')}" placeholder="Para mostrar uma promoção"></label>
+ <label class="feature"><input type="checkbox" name="destaque" ${p.destaque?'checked':''}> Destacar na loja</label>
+ <details class="specedit"><summary>Ficha técnica e garantia</summary>
+ ${Object.entries(campos).map(([k,label])=>`<label>${label}${k==='outros'?`<textarea name="${k}" maxlength="600">${esc(p.ficha?.[k])}</textarea>`:`<input name="${k}" maxlength="150" value="${esc(p.ficha?.[k])}">`}</label>`).join('')}
+ </details>
  <label>Descrição<textarea name="info" rows="3" maxlength="700">${esc(p.info)}</textarea></label>
  </div><section class="editor">
  <div class="row"><strong>Fotografias</strong><output></output></div>
@@ -96,6 +101,12 @@ function edit(id){
   const b=Object.fromEntries(new FormData(e.target))
   const price=b.preco.trim().replace(',','.')
   if(price&&!/^\d{1,9}(\.\d{1,2})?$/.test(price))return $('#panel [role=alert]').textContent='Preço inválido. Exemplo válido 1299,50.'
+  const old=b.anterior.trim().replace(',','.')
+  if(old&&!/^\d{1,9}(\.\d{1,2})?$/.test(old))return $('#panel [role=alert]').textContent='Preço anterior inválido.'
+  b.anterior=old?Math.round(Number(old)*100):null
+  if(b.anterior!==null&&(!price||b.anterior<=Math.round(Number(price)*100)))return $('#panel [role=alert]').textContent='Indica um preço anterior maior do que o actual.'
+  b.destaque=b.destaque==='on'
+  b.ficha=Object.fromEntries(Object.keys(campos).map(k=>[k,b[k]]))
   const imagens=getPhotos();if(!imagens)return
   save({...b,imagens,action:'save',id,versao:p.versao,stock:b.stock===''?null:Number(b.stock),preco:price?Math.round(Number(price)*100):null})
  }
@@ -201,4 +212,15 @@ function photoEditor(form,p){
  address.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addUrl()}}
  renderPhotos()
  return ()=>busy||(address.value.trim()&&!addUrl())?null:items.slice()
+}
+
+function settingsForm(){
+ const s=data.settings||{}
+ const labels={zona:'Área de atendimento',morada:'Morada de atendimento',horario:'Horário',facebook:'Endereço HTTPS do Facebook',campanha:'Texto da campanha na loja'}
+ show('Dados da loja',`<form id="settings">
+ ${Object.entries(labels).map(([k,label])=>`<label>${label}<input name="${k}" maxlength="200" value="${esc(s[k])}"></label>`).join('')}
+ <label>Avaliações de clientes<textarea rows="5" name="avaliacoes" maxlength="2000">${esc(s.avaliacoes)}</textarea></label>
+ <small>Uma por linha, com assinatura. Publica apenas avaliações reais autorizadas. Os campos vazios ficam ocultos.</small>
+ <button class="btn">Guardar dados</button></form>`)
+ $('#settings').onsubmit=e=>{e.preventDefault();save({action:'settings',rev:s.rev||0,...Object.fromEntries(new FormData(e.target))})}
 }
