@@ -4,6 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Namuli Tech | Informática e desenvolvimento web em Quelimane</title>
 <meta name="description" content="Reparação de computadores, software, sites, aplicações e loja de informática em Quelimane, Moçambique. Pede uma cotação à Namuli Tech.">
+<meta property="og:title" content="Namuli Tech · Tecnologia à tua altura">
+<meta property="og:type" content="website">
+<meta property="og:description" content="Informática, assistência técnica e desenvolvimento digital em Quelimane.">
+<meta property="og:image" content="https://namulitech.netlify.app/assets/hero.webp">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#081935">
 <link rel="icon" href="assets/icon.svg"><link rel="stylesheet" href="style.css">
 <script defer src="common.js"></script><script defer src="app.js"></script>
@@ -16,7 +21,7 @@
 <a aria-label="WhatsApp" class="btn whats" href="https://wa.me/258872263320" target="_blank" rel="noopener"><i data-i="wa"></i>WhatsApp</a>
 <button id="menuBtn" aria-label="Menu" aria-controls="menu" aria-expanded="false"><i data-i="menu"></i></button></div>
 </div></header>
-<main>
+<main><section id="produto" hidden class="wrap block"></section>
 <section id="inicio"><div class="wrap hero">
 <div class="intro"><div class="tag">Quelimane, Moçambique</div>
 <h1>Tecnologia<br><span>à tua altura<span class="sun">.</span></span></h1>
@@ -27,18 +32,31 @@
 <section class="wrap block" id="servicos"><div class="tag">Serviços</div><h2>Como podemos ajudar?</h2><div class="grid" id="services"></div></section>
 <section id="loja"><div class="wrap block"><div class="tag">Loja</div><div class="row"><h2>Produtos informáticos</h2><label class="search"><i data-i="search"></i><input type="search" id="search" placeholder="Pesquisar produtos" aria-label="Pesquisar produtos"></label></div>
 <p>Encomenda os produtos com preço em meticais ou pede uma cotação pelo WhatsApp. A disponibilidade é confirmada pela nossa equipa.</p>
-<div id="filters"></div><div id="products" class="grid" aria-live="polite"></div>
+<div id="campaign"></div><div id="brands"></div>
+<div id="filters"></div>
+<div class="tools2"><div><button id="saved" aria-pressed="false" onclick="toggleSaved()">♡ Favoritos</button>
+<button id="compare" onclick="compareView()">Comparar (0)</button>
+<button id="offers" aria-pressed="false" onclick="toggleOffers()">Promoções</button></div>
+<select aria-label="Ordenar produtos" id="sort"><option value="featured">Destaques</option><option value="new">Novidades</option><option value="low">Preço crescente</option><option value="high">Preço decrescente</option></select></div>
+<div id="products" class="grid" aria-live="polite"><p>A carregar os produtos…</p></div>
 <small>Imagens ilustrativas. O pagamento é combinado após confirmação.</small></div></section>
 <section id="sobre"><div class="wrap block"><div class="tag">Sobre nós</div><h2>Raízes na Zambézia.</h2>
 <p>O nosso nome vem do Monte Namuli. Em Quelimane, ajudamos pessoas e empresas a escolher equipamentos, resolver problemas de informática e desenvolver ferramentas digitais para o dia a dia.</p>
 <p>Conta-nos o que precisas. Explicamos as opções e combinamos o trabalho contigo antes de começar.</p>
 <a class="btn" href="#contactos">Falar connosco <i data-i="arrow"></i></a></div></section>
-<section id="contactos" class="wrap block"><div class="tag">Contactos</div><h2>Vamos conversar?</h2>
+<section class="wrap block" id="faq"><div class="tag">Ajuda</div><h2>Perguntas frequentes</h2>
+<details><summary>Como faço uma encomenda?</summary>Adiciona os artigos ao carrinho, indica o nome e telefone e envia o pedido. Guarda a referência para acompanhar a encomenda com a nossa equipa.</details>
+<details><summary>Posso pedir uma cotação e encomendar ao mesmo tempo?</summary>Sim. Os artigos sob consulta ficam numa lista separada no carrinho. Envia essa lista pelo WhatsApp e encomenda os restantes pelo site.</details>
+<details><summary>Quando pago e como recebo os produtos?</summary>Confirmamos o stock e combinamos contigo o pagamento e a entrega. O site não cobra automaticamente.</details>
+<details><summary>Como confirmo a garantia?</summary>Consulta a ficha técnica ou pede as condições do modelo pelo WhatsApp antes de comprar.</details>
+<div id="reviews"></div></section>
+<section id="contactos" class="wrap block"><div class="tag">Contactos</div><h2>Vamos conversar?</h2><div id="local"></div>
 <div class="grid"><a class="card" href="https://wa.me/258872263320"><i data-i="wa"></i><h3>WhatsApp</h3>+258 87 226 3320</a>
 <a class="card" href="mailto:namulitechlda@gmail.com"><i data-i="mail"></i><h3>Email</h3>namulitechlda@gmail.com</a>
-<div class="card"><i data-i="globe"></i><h3>Redes sociais</h3><a href="https://instagram.com/namuli_tech">Instagram · @namuli_tech</a><br><a href="https://www.facebook.com/search/pages/?q=Namuli%20Tech">Facebook · Procurar Namuli Tech</a></div></div></section>
+<div class="card"><i data-i="globe"></i><h3>Redes sociais</h3><a href="https://instagram.com/namuli_tech">Instagram · @namuli_tech</a><br><a id="fb" href="https://www.facebook.com/search/pages/?q=Namuli%20Tech">Facebook · Procurar Namuli Tech</a></div></div></section>
 </main>
-<footer><div class="wrap row"><a href="#inicio"><img class="logo" src="assets/logo.svg" alt="Namuli Tech"></a><small>© Namuli Tech · Quelimane, Moçambique</small><a href="/admin/">Área administrativa</a><button onclick="privacy()">Privacidade</button></div></footer>
+<a class="floatwa" title="Contactar por WhatsApp" aria-label="Contactar por WhatsApp" target="_blank" rel="noopener" href="https://wa.me/258872263320"><i data-i="wa"></i></a>
+<footer><div class="wrap footlinks"><a href="/#servicos">Serviços</a><a href="/#loja">Loja</a><a href="/#faq">Perguntas frequentes</a><a href="/#contactos">Contactos</a></div><div class="wrap row"><a href="#inicio"><img class="logo" src="assets/logo.svg" alt="Namuli Tech"></a><small>© Namuli Tech · Quelimane, Moçambique</small><a href="/admin/">Área administrativa</a><button onclick="privacy()">Privacidade</button></div></footer>
 <dialog aria-labelledby="title"><button class="close" aria-label="Fechar" onclick="this.parentNode.close()">×</button><div id="panel"></div></dialog>
 <div id="toast" role="status"></div>
 </body></html>

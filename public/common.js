@@ -10,3 +10,5 @@ document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src
 function photos(p){
  return p.imagens?.slice()??(p.imagem&&p.imagem!=='/assets/icon.svg'?[p.imagem]:[])
 }
+
+const campos={marca:'Marca',modelo:'Modelo',processador:'Processador',ram:'Memória RAM',armazenamento:'Armazenamento',ecra:'Ecrã',estado:'Estado',garantia:'Garantia',acessorios:'Acessórios incluídos',outros:'Outras características'}

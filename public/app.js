@@ -42,7 +42,12 @@ function count(){
 }
 async function load(){
  try{
-  catalogo=await api();ready=true
+  const r=await fetch('/api/loja?v=2',{cache:'no-store'})
+  if(!r.ok)throw Error()
+  const body=await r.json()
+  catalogo=body.products||body;ready=true
+  fav=readList('fav');compare=readList('compare').slice(0,3)
+  configure(body.settings||{})
   let saved=cart
   try{saved=JSON.parse(localStorage.getItem('namuli-cart'))||cart}catch{}
   cart={}
@@ -50,20 +55,113 @@ async function load(){
   count()
   groups=['Todos',...new Set(catalogo.map(p=>p.grupo))]
   $('#filters').innerHTML=groups.map((n,i)=>`<button onclick="filterBy(${i})">${esc(n)}</button>`).join('')
-  filterBy(0)
- }catch{$('#products').innerHTML='<p>Catálogo indisponível. <button class="add" onclick="load()">Tentar novamente</button></p>'}
+  filterBy(0);if(productId)detail(Number(productId))
+ }catch{const area=$(productId?'#produto':'#products');area.innerHTML='<p>Catálogo indisponível. <button class="add" onclick="load()">Tentar novamente</button></p>'}
+}
+const productId=new URLSearchParams(location.search).get('produto')
+
+if(productId){
+ document.body.classList.add('single')
+ $('#produto').hidden=false
+ $('#produto').innerHTML='<p>A carregar o produto…</p>'
+ document.querySelectorAll('a[href^="#"]').forEach(a=>a.setAttribute('href','/'+a.getAttribute('href')))
+}
+function readList(k){
+ try{const a=JSON.parse(localStorage.getItem('nt-'+k));if(Array.isArray(a))return a.filter(n=>find(n))}catch{}
+ return []
+}
+let fav=[],compare=[],onlySaved=false,onlyOffers=false,brand='',timeout
+function toast(msg){
+ $('#toast').textContent=msg;clearTimeout(timeout)
+ timeout=setTimeout(()=>$('#toast').textContent='',3000)
+}
+function toggleList(id,k){
+ const list=k==='fav'?fav:compare
+ if(list.includes(id))list.splice(list.indexOf(id),1)
+ else if(k==='compare'&&list.length>=3)return toast('Podes comparar até três produtos.')
+ else list.push(id)
+ try{localStorage.setItem('nt-'+k,JSON.stringify(list))}catch{}
+ syncActions()
+ if(onlySaved&&k==='fav')render()
+}
+function syncActions(){
+ $('#saved').textContent='♡ Favoritos ('+fav.length+')'
+ $('#compare').textContent='Comparar ('+compare.length+')'
+ $('#saved').setAttribute('aria-pressed',onlySaved)
+ $('#offers').setAttribute('aria-pressed',onlyOffers)
+ document.querySelectorAll('[data-fav]').forEach(b=>{
+  const on=fav.includes(+b.dataset.fav)
+  b.setAttribute('aria-pressed',on);b.textContent=on?'♥':'♡'
+ })
+ document.querySelectorAll('[data-cmp]').forEach(b=>{
+  const on=compare.includes(+b.dataset.cmp)
+  b.setAttribute('aria-pressed',on);b.textContent=on?'✓ Seleccionado':'＋ Comparar'
+ })
+}
+function toggleSaved(){onlySaved=!onlySaved;render()}
+function toggleOffers(){onlyOffers=!onlyOffers;render()}
+const stock=p=>p.stock===null?'Disponibilidade a confirmar':p.stock===0?'Esgotado':p.stock<=3?'Em stock · '+p.stock+' un.':'Em stock'
+const price=p=>`<div class="price">${p.anterior?'<del>'+money(p.anterior)+'</del> ':''}<strong>${money(p.preco)}</strong></div>`
+const favBtn=p=>`<button class="heart" aria-label="Favorito · ${esc(p.nome)}" data-fav="${p.id}" onclick="toggleList(${p.id},'fav')">♡</button>`
+const compareBtn=p=>`<button class="cmp" data-cmp="${p.id}" onclick="toggleList(${p.id},'compare')">＋ Comparar</button>`
+const addBtn=p=>`<button class="add" onclick="add(${p.id})" ${p.stock===0?'disabled>Esgotado':'>+ Adicionar'}</button>`
+const url=p=>'/?produto='+p.id
+const ribbon=p=>p.anterior?'<span class="promo">Promoção</span>':p.destaque?'<span class="promo pick">Destaque</span>':''
+function card(p){
+ return `<article class="card product">${favBtn(p)}${ribbon(p)}
+ <a class="details" href="${url(p)}"><img loading="lazy" src="${esc(p.imagem)}" alt=""><small>${esc(p.grupo)}${photos(p).length>1?' · '+photos(p).length+' fotos':''}</small><h3>${esc(p.nome)}</h3></a>
+ ${price(p)}<small class="stock ${p.stock>0?'yes':''}">${stock(p)}</small>
+ <div class="row">${compareBtn(p)}${addBtn(p)}</div></article>`
 }
 function render(){
- const query=norm($('#search').value.trim())
- const list=catalogo.filter(p=>(group==='Todos'||p.grupo===group)&&norm(p.nome+' '+p.grupo).includes(query))
- $('#products').innerHTML=list.map(p=>`<article class="card"><button class="details" onclick="detail(${p.id})"><img loading="lazy" src="${esc(p.imagem)}" alt="">${photos(p).length>1?'<span class="badge">'+photos(p).length+' fotos</span>':''}<small>${esc(p.grupo)}</small><h3>${esc(p.nome)}</h3></button><div class="row"><strong>${money(p.preco)}</strong><button class="add" onclick="add(${p.id})" ${p.stock===0?'disabled>Esgotado':'>+ Adicionar'}</button></div></article>`).join('')||'<p>Sem resultados. <button class="add" onclick="reset()">Limpar filtros</button></p>'
+ const q=norm($('#search').value.trim()),sort=$('#sort').value
+ const list=catalogo.filter(p=>(!brand||p.ficha?.marca===brand)&&(!onlySaved||fav.includes(p.id))&&(!onlyOffers||p.anterior)&&(group==='Todos'||p.grupo===group)&&norm([p.nome,p.grupo,...Object.values(p.ficha||{})].join(' ')).includes(q))
+ list.sort((a,b)=>{
+  if(sort==='new')return b.id-a.id
+  if(sort==='featured')return Number(!!b.destaque)-Number(!!a.destaque)||Number(!!b.anterior)-Number(!!a.anterior)
+  if(a.preco===null||b.preco===null)return Number(a.preco===null)-Number(b.preco===null)
+  return (a.preco-b.preco)*(sort==='low'?1:-1)
+ })
+ $('#products').innerHTML=list.map(card).join('')||'<p>Sem resultados. <button class="add" onclick="reset()">Limpar filtros</button></p>'
+ syncActions()
 }
 function filterBy(i){group=groups[i];Array.from($('#filters').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));render()}
-function reset(){$('#search').value='';filterBy(0)}
-$('#search').oninput=render;load()
+function reset(){$('#search').value=brand='';onlySaved=onlyOffers=false;$('#sort').value='featured';if($('#brand'))$('#brand').value='';filterBy(0)}
+function compareView(){
+ const ps=compare.map(find).filter(Boolean)
+ if(!ps.length)return openPanel('Comparar produtos','<p>Selecciona «Comparar» nos produtos que queres analisar lado a lado. Podes escolher até três.</p>')
+ const row=(label,values)=>'<tr><th scope="row">'+label+'</th>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+ const rows=Object.entries(campos).filter(([k])=>ps.some(p=>p.ficha?.[k])).map(([k,name])=>row(name,ps.map(p=>esc(p.ficha?.[k]||'—')))).join('')
+ openPanel('Comparar produtos',`<div class="comparison"><table><thead><tr><th>Produto</th>${ps.map(p=>`<th><a href="${url(p)}"><img src="${esc(p.imagem)}" alt="">${esc(p.nome)}</a><button onclick="toggleList(${p.id},'compare');compareView()">Remover</button></th>`).join('')}</tr></thead>
+ <tbody>${row('Preço',ps.map(price))}${row('Disponibilidade',ps.map(stock))}${row('Categoria',ps.map(p=>esc(p.grupo)))}${rows}${row('Descrição',ps.map(p=>esc(p.info)))}</tbody></table></div><a class="back" href="/#loja" onclick="dialog.close()">Voltar à loja</a>`)
+}
+function configure(s){
+ const sale=catalogo.find(p=>p.anterior&&p.stock!==0)
+ const featured=catalogo.find(p=>p.destaque&&p.stock!==0)
+ const lead=sale||featured
+ if(lead||s.campanha)$('#campaign').innerHTML=`<div class="campaign"><div><div class="tag">${sale?'Promoção':featured?'Em destaque':'Namuli Tech'}</div><h3>${esc(s.campanha||lead?.nome)}</h3>${lead?`<a href="${url(lead)}">${s.campanha?esc(lead.nome)+' · ':''}${money(lead.preco)} →</a>`:''}</div>${lead?`<img src="${esc(lead.imagem)}" alt="">`:''}</div>`
+ const brands=[...new Set(catalogo.map(p=>p.ficha?.marca).filter(Boolean))].sort()
+ if(brands.length)$('#brands').innerHTML='<label>Marcas <select id="brand" onchange="brand=this.value;render()"><option value="">Todas</option>'+brands.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label>'
+ if(s.facebook){$('#fb').href=s.facebook;$('#fb').textContent='Facebook · Namuli Tech ↗'}
+ $('#local').innerHTML=[['Morada',s.morada],['Área de atendimento',s.zona||'Quelimane, Moçambique'],['Horário',s.horario]].filter(a=>a[1]).map(([a,b])=>'<p><b>'+a+'</b> · '+esc(b)+'</p>').join('')
+ if(s.avaliacoes)$('#reviews').innerHTML='<h3>Avaliações de clientes</h3>'+s.avaliacoes.split('\n').filter(t=>t.trim()).map(t=>'<blockquote>'+esc(t)+'</blockquote>').join('')
+}
 function detail(id){
  const p=find(id)
- openPanel(esc(p.nome),`<div id="gallery"></div><strong>${money(p.preco)}</strong><p>${esc(p.info)}</p><button class="btn" onclick="add(${id})" ${p.stock===0?'disabled>Esgotado':'>Adicionar ao carrinho'}</button>`)
+ if(!p){$('#produto').innerHTML='<h2>Produto indisponível</h2><a class="btn" href="/#loja">Voltar à loja</a>';return}
+ document.title=p.nome+' | Namuli Tech'
+ const related=catalogo.filter(t=>t.id!==id&&t.stock!==0).sort((a,b)=>Number(b.grupo===p.grupo)-Number(a.grupo===p.grupo)).slice(0,3)
+ const specs=Object.entries(campos).filter(([k])=>p.ficha?.[k]).map(([k,label])=>`<dt>${label}</dt><dd>${esc(p.ficha[k])}</dd>`).join('')
+ const share='https://wa.me/?text='+encodeURIComponent(p.nome+' · '+money(p.preco)+' · Namuli Tech\n'+location.origin+url(p))
+ $('#produto').innerHTML=`<a class="back" href="/#loja">← Voltar à loja</a>
+ <div class="productPage"><div id="gallery"></div><div><div class="tag">${esc(p.grupo)}</div>
+ <h1>${esc(p.nome)}</h1>${price(p)}<p class="stock ${p.stock>0?'yes':''}">${stock(p)}</p><p>${esc(p.info)}</p>
+ <div class="buy">${addBtn(p)}${favBtn(p)}${compareBtn(p)}</div>
+ <div class="buy"><a class="share" href="${share}" target="_blank" rel="noopener">${icon('wa')} Partilhar no WhatsApp</a><button onclick="compareView()">Ver comparação</button></div>
+ <h3>Ficha técnica</h3>${specs?'<dl>'+specs+'</dl>':'<p>Consulta a nossa equipa para confirmar o modelo, as especificações e a garantia.</p>'}
+ ${link('Olá! Gostaria de saber mais sobre '+p.nome+' '+location.origin+url(p),'Consultar a equipa')}</div></div>
+ ${related.length?'<h2>Produtos relacionados</h2><div class="grid">'+related.map(card).join('')+'</div>':''}`
+ syncActions()
  const urls=photos(p)
  if(!urls.length)urls.push('/assets/icon.svg')
  const gallery=$('#gallery')
@@ -87,19 +185,27 @@ function detail(id){
   main.ontouchend=e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>45)display(current+(dx<0?1:-1))}
   gallery.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){display(current+(e.key==='ArrowLeft'?-1:1));thumbs.children[current].focus()}}
  }
+ const enlarge=document.createElement('button')
+ enlarge.className='enlarge';enlarge.textContent='⤢ Ampliar fotografia'
+ main.onclick=enlarge.onclick=()=>{
+  openPanel(esc(p.nome),'<div class="zoom"><img alt="'+esc(main.alt)+'" src="'+esc(main.src)+'"></div><button class="back" id="scalePhoto">Alternar tamanho</button>')
+  $('#scalePhoto').onclick=()=>$('.zoom').classList.toggle('large')
+ }
+ gallery.append(enlarge)
  display(0)
 }
 function add(id){change(id,(cart[id]||0)+1)}
 function change(id,q){if(q)cart[id]=Math.min(q,find(id).stock??99,99);else delete cart[id];count();cartView()}
 function cartView(){
- const keys=Object.keys(cart).map(Number)
- if(!keys.length)return openPanel('O teu carrinho',ready?'<p>O carrinho está vazio.</p><a class="btn" href="#loja" onclick="dialog.close()">Visitar loja</a>':'<p>A aguardar o catálogo.</p>')
- const lines=keys.map(id=>cart[id]+' × '+find(id).nome).join('\n')
- const quote=keys.some(id=>find(id).preco===null)
- const rows=keys.map(id=>`<div class="cartrow"><strong>${esc(find(id).nome)}<br><small>${money(find(id).preco)} / un.</small></strong><div><button aria-label="Diminuir" onclick="change(${id},${cart[id]-1})">−</button> ${cart[id]} <button aria-label="Aumentar" onclick="add(${id})" ${cart[id]>=Math.min(99,find(id).stock??99)?'disabled':''}>+</button><button class="remove" onclick="change(${id},0)">Remover</button></div></div>`).join('')
+ const all=Object.keys(cart).map(Number),keys=all.filter(id=>find(id).preco!==null),other=all.filter(id=>find(id).preco===null)
+ if(!all.length)return openPanel('O teu carrinho',ready?'<p>O carrinho está vazio.</p><a class="btn" href="/#loja" onclick="dialog.close()">Visitar loja</a>':'<p>A aguardar o catálogo.</p>')
+ const lines=other.map(id=>cart[id]+' × '+find(id).nome).join('\n')
+ const quote=link('Olá, Namuli Tech! Gostaria de uma cotação para:\n'+lines,'Pedir cotação no WhatsApp')
+ const rows=ids=>ids.map(id=>`<div class="cartrow"><strong>${esc(find(id).nome)}<br><small>${money(find(id).preco)} / un.</small></strong><div><button aria-label="Diminuir" onclick="change(${id},${cart[id]-1})">−</button> ${cart[id]} <button aria-label="Aumentar" onclick="add(${id})" ${cart[id]>=Math.min(99,find(id).stock??99)?'disabled':''}>+</button><button class="remove" onclick="change(${id},0)">Remover</button></div></div>`).join('')
  const total=keys.reduce((a,id)=>a+cart[id]*find(id).preco,0)
- openPanel('O teu carrinho',rows+(quote?'<p>Há produtos sem preço. Pede uma cotação para o conjunto ou retira esses artigos para encomendar online.</p>'+link('Olá, Namuli Tech! Gostaria de uma cotação para:\n'+lines,'Pedir cotação no WhatsApp'):`<h3>Total · ${money(total)}</h3><form id="checkout"><label>Nome<input name="nome" autocomplete="name" minlength="2" maxlength="80" required></label><label>Telefone<input type="tel" name="telefone" autocomplete="tel" placeholder="+258 87 000 0000" required maxlength="24"></label><label>Nota opcional<input name="nota" maxlength="300"></label><small>Guardamos os dados para tratar da encomenda. Stock e pagamento sujeitos a confirmação. Sem cobrança online.</small><div role="alert"></div><button class="btn">Enviar encomenda</button></form>`)+'<button class="back" onclick="dialog.close()">Continuar a escolher</button>')
- if(!quote)$('#checkout').onsubmit=async e=>{
+ const quotes=other.length?'<h3>Sob consulta</h3>'+rows(other)+'<p>Estes artigos seguem por WhatsApp e ficam fora do total da encomenda.</p>'+quote:''
+ openPanel('O teu carrinho',quotes+(keys.length?'<h3>Encomenda online</h3>'+rows(keys)+`<h3>Total · ${money(total)}</h3><form id="checkout"><label>Nome<input name="nome" autocomplete="name" minlength="2" maxlength="80" required></label><label>Telefone<input type="tel" name="telefone" autocomplete="tel" placeholder="+258 87 000 0000" required maxlength="24"></label><label>Nota opcional<input name="nota" maxlength="300"></label><small>Guardamos os dados para tratar da encomenda. Stock e pagamento sujeitos a confirmação. Sem cobrança online.</small><div role="alert"></div><button class="btn">Enviar encomenda</button></form>`:'')+'<button class="back" onclick="dialog.close()">Continuar a escolher</button>')
+ if(keys.length)$('#checkout').onsubmit=async e=>{
   e.preventDefault()
   const f=e.target,btn=f.querySelector('button')
   if(btn.disabled)return
@@ -110,19 +216,24 @@ function cartView(){
    let key=crypto.randomUUID()
    try{const old=JSON.parse(sessionStorage.getItem('nt-order'));if(old?.sig===sig)key=old.key;sessionStorage.setItem('nt-order',JSON.stringify({sig,key}))}catch{}
    const {ref}=await api({action:'order',key,items,...Object.fromEntries(new FormData(f))})
-   cart={};count();try{sessionStorage.removeItem('nt-order')}catch{}
-   openPanel('Pedido recebido',`<h3>${esc(ref)}</h3><p>Total de ${money(total)}. Guarda a referência. Vamos contactar-te para confirmar a disponibilidade e combinar o pagamento.</p>`+link('Olá! Gostaria de acompanhar a encomenda '+ref+'.','Falar sobre o pedido'))
+   for(const id of keys)delete cart[id];count();try{sessionStorage.removeItem('nt-order')}catch{}
+   openPanel('Pedido recebido',`<h3>${esc(ref)}</h3><p>Total de ${money(total)}. Guarda a referência. Vamos contactar-te para confirmar a disponibilidade e combinar o pagamento.</p>`+link('Olá! Gostaria de acompanhar a encomenda '+ref+'.','Falar sobre o pedido')+(other.length?'<p>Os artigos sob consulta continuam no carrinho.</p>'+quote:''))
   }catch(err){btn.disabled=false;f.querySelector('[role=alert]').textContent=err.message;if(err.status===409){btn.disabled=true;f.querySelector('[role=alert]').innerHTML+=' <button type="button" onclick="location.reload()">Actualizar loja</button>'}}
  }
 }
-function privacy(){openPanel('Privacidade','<p>Este navegador guarda o carrinho e uma referência temporária para evitar pedidos repetidos. Ao encomendar, o nome, telefone, nota e artigos são guardados pela Namuli Tech no Netlify para gerir o pedido.</p><p>Se usares uma ligação para o WhatsApp, os artigos ou a referência seguem no link. A mensagem só é enviada quando confirmares no WhatsApp.</p><p>Para consultar ou pedir a remoção dos teus dados, escreve para namulitechlda@gmail.com.</p>')}
+function privacy(){openPanel('Privacidade','<p>Este navegador guarda os favoritos, a comparação, o carrinho e uma referência temporária para evitar pedidos repetidos. Ao encomendar, o nome, telefone, nota e artigos são guardados pela Namuli Tech no Netlify para gerir o pedido.</p><p>Se usares uma ligação para o WhatsApp, os artigos ou a referência seguem no link. A mensagem só é enviada quando confirmares no WhatsApp.</p><p>Para consultar ou pedir a remoção dos teus dados, escreve para namulitechlda@gmail.com.</p>')}
 function menu(on){$('#menu').classList.toggle('open',on);$('#menuBtn').setAttribute('aria-expanded',on)}
 $('#menuBtn').onclick=()=>menu(!$('#menu').classList.contains('open'))
 document.addEventListener('click',e=>{if(!e.target.closest('#menuBtn'))menu(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
 function active(){
+ if(productId)return
  let a=[...document.querySelectorAll('nav a')]
  let current=scrollY+innerHeight>=document.documentElement.scrollHeight-3?a.at(-1):a.filter(l=>$(l.hash).getBoundingClientRect().top<155).pop()
  a.forEach(l=>l.classList.toggle('active',l===current))
 }
 window.addEventListener('scroll',active);active()
+
+$('#search').oninput=render;$('#sort').onchange=render
+window.addEventListener('pageshow',e=>{if(e.persisted)load()})
+load()
