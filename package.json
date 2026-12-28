@@ -1,0 +1,1 @@
+{"name":"namuli-tech","private":true,"type":"module","scripts":{"start":"node local.mjs","test":"node --test","build":"node --check public/app.js && node --check public/admin.js && node --check lib/api.mjs"},"engines":{"node":">=22"},"dependencies":{"@netlify/blobs":"11.1.15","jpeg-js":"0.4.4"}}
